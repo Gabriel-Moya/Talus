@@ -113,11 +113,34 @@ static void test_null_with_zero_length(void) {
     check_digest("NULL with length 0", out, EMPTY_DIGEST);
 }
 
+/* out at every offset inside data: same digest, and no other byte of data changes. */
+static void test_out_may_overlap_data(void) {
+    uint8_t msg[120], buf[sizeof msg], want[SHA256_LEN];
+
+    for (size_t i = 0; i < sizeof msg; i++) {
+        msg[i] = (uint8_t)i;
+    }
+    talus_sha256(msg, sizeof msg, want);
+
+    for (size_t off = 0; off + SHA256_LEN <= sizeof buf; off++) {
+        memcpy(buf, msg, sizeof buf);
+        talus_sha256(buf, sizeof buf, buf + off);
+
+        CHECK(memcmp(buf + off, want, SHA256_LEN) == 0, "out at data+%zu: wrong digest", off);
+        for (size_t i = 0; i < sizeof buf; i++) {
+            if (i < off || i >= off + SHA256_LEN) {
+                CHECK(buf[i] == msg[i], "out at data+%zu: byte %zu of data changed", off, i);
+            }
+        }
+    }
+}
+
 int main(void) {
     test_known_answers();
     test_padding_edges();
     test_one_million_a();
     test_null_with_zero_length();
+    test_out_may_overlap_data();
 
     if (failures) {
         printf("test_sha256: %d failure(s)\n", failures);
