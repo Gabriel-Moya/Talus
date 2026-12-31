@@ -3,3 +3,6 @@
 
 # SPEC.md pins the SHA-256 of this file: Git must never convert its line endings.
 wordlist/english.txt -text
+
+# Hunk headers of a diff show the Markdown heading the change is under.
+*.md diff=markdown
