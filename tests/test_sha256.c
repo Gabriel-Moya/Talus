@@ -94,9 +94,21 @@ static void test_padding_edges(void) {
     }
 }
 
+/* NIST's long example (FIPS 180-2, B.3): 15625 blocks, and a bit length 3 bytes wide. */
+static void test_one_million_a(void) {
+    static uint8_t msg[1000000];
+    uint8_t out[SHA256_LEN];
+
+    memset(msg, 'a', sizeof msg);
+    talus_sha256(msg, sizeof msg, out);
+    check_digest("1000000 x 'a'", out,
+                 "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0");
+}
+
 int main(void) {
     test_known_answers();
     test_padding_edges();
+    test_one_million_a();
 
     if (failures) {
         printf("test_sha256: %d failure(s)\n", failures);
