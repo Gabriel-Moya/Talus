@@ -1,6 +1,12 @@
 # Talus derivation, version 1
 
-**Status:** draft
+| Version | Status | Date | Change |
+|---|---|---|---|
+| 1 | draft | 2026-12-30 | first version |
+
+While version 1 is a draft, anything in this document may change.
+
+---
 
 This document defines how Talus turns dice rolls into a BIP39 mnemonic. Two implementations that follow it give the same words for the same rolls.
 
@@ -15,12 +21,12 @@ The derivation starts with a list of dice rolls and ends with a mnemonic of 12 o
 It does not cover:
 
 - Turning the mnemonic into a binary seed (PBKDF2), passphrases, keys or addresses, which are the wallet's job
-- How a device collects olls, displays words or clears its memory
+- How a device collects rolls, displays words or clears its memory
 
 ## 2. Conventions
 
 - A byte is 8 bits. Values that start with `0x` are hexadecimal.
-- Bits are read from the most significant to the last significant. The first bit of a byte string is the most significant bits of its first byte.
+- Bits are read from the most significant to the least significant. The first bit of a byte string is the most significant bit of its first byte.
 - `SHA-256(x)` is the 32-byte digest of the byte string `x`, as defined in [FIPS 180-4](https://csrc.nist.gov/pubs/fips/180-4/upd1/final).
 - `a || b` is `a` followed by `b`.
 
@@ -54,11 +60,11 @@ Each roll is one byte, the ASCII code of its digit:
 2. **Entropy.** For 50 rolls, `E` is the first 16 bytes of `D`. For 99 rolls, `E` is all 32 bytes of `D`.
 3. **Checksum.** `C` is the first 4 bits (50 rolls) or the first 8 bits (99 rolls) of `SHA-256(E)`. The hash is taken over `E`, not over `R`.
 4. **Indices.** Split the bits of `E || C`, from the first bit, into groups of 11. There are 12 or 24 groups and no bits left over. Read each group as an unsigned integer from 0 to 2047, most significant bit first.
-5. **Words.** Replace each index with the word at the position in the word list, keeping the order.
+5. **Words.** Replace each index with the word at that position in the word list, keeping the order.
 
 Zero bits at the start of `E` are significant and MUST be kept.
 
-### Word List
+### Word list
 
 The word list is the BIP39 English list, [english.txt](https://github.com/bitcoin/bips/blob/master/bip-0039/english.txt). It has 2048 words, one per line. The first line is index 0 ('abandon') and the last is index 2047 ('zoo').
 
@@ -71,9 +77,9 @@ The SHA-256 of that file is:
 ## 6. Output
 The output is the words in order, in lowercase, separated by one space (`0x20`), with nothing before the first word or after the last.
 
-An interface MAY display the words differently, for example numbered or split across screens. Comparisons between implementation use the form above.
+An interface MAY display the words differently, for example numbered or split across screens. Comparisons between implementations use the form above.
 
-## Invalid input
+## 7. Invalid input
 
 An implementation MUST reject a roll string if:
 
@@ -94,7 +100,7 @@ An implementation conforms to this version if it:
 - Rejects every invalid roll string
 - Uses no input other than the roll string
 
-Passing the test vectors is required, but does not prove conformance.
+Passing the test vectors in Appendix A is required, but does not prove conformance.
 
 ---
 
@@ -137,7 +143,7 @@ words     abandon alone regret credit fancy outside image force neither right fa
 ```
 
 ### A.4 24 words
- 
+
 ```text
 rolls     655152231316521321611331544441236164664431121534415633526456254462245546236542364246312613322234612
 digest    51531761ec7a738946e0b9f46bb11320a695495430e345c14f01ad8b3b898a6d
@@ -148,9 +154,9 @@ words     eyebrow obvious such suggest poet seven breeze blame virtual frown dyn
 ```
 
 ### A.5 Invalid input
- 
+
 Each of these MUST be rejected.
- 
+
 | Input | Reason |
 |---|---|
 | empty | length is 0 |
