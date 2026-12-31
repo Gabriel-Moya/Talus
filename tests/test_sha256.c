@@ -55,8 +55,48 @@ static void test_known_answers(void) {
     }
 }
 
+/*
+ * The bytes 00 01 02 ... at each length where the padding changes shape:
+ *
+ *    55  the longest message whose padding fits in the same block
+ *    56  the shortest that needs a second block
+ *    63  one byte short of a block
+ *    64  exactly one block: the padding is a block of its own
+ *   119  the same edge as 55 and 56, after a full block
+ *   120
+ *   256  every byte value, to catch a signed char on the way in
+ *
+ * To check a digest: python3 -c 'import sys; sys.stdout.buffer.write(bytes(range(55)))' | sha256sum
+ */
+static void test_padding_edges(void) {
+    static const struct { size_t len; const char *want; } v[] = {
+        {55, "463eb28e72f82e0a96c0a4cc53690c571281131f672aa229e0d45ae59b598b59"},
+        {56, "da2ae4d6b36748f2a318f23e7ab1dfdf45acdc9d049bd80e59de82a60895f562"},
+        {63, "29af2686fd53374a36b0846694cc342177e428d1647515f078784d69cdb9e488"},
+        {64, "fdeab9acf3710362bd2658cdc9a29e8f9c757fcf9811603a8c447cd1d9151108"},
+        {119, "da18797ed7c3a777f0847f429724a2d8cd5138e6ed2895c3fa1a6d39d18f7ec6"},
+        {120, "f52b23db1fbb6ded89ef42a23ce0c8922c45f25c50b568a93bf1c075420bbb7c"},
+        {256, "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880"},
+    };
+    uint8_t buf[256], out[SHA256_LEN];
+    char what[32];
+
+    for (size_t i = 0; i < sizeof v / sizeof v[0]; i++) {
+        /* The message ends where buf ends, so ASan catches a read past it. */
+        uint8_t *msg = buf + sizeof buf - v[i].len;
+
+        for (size_t j = 0; j < v[i].len; j++) {
+            msg[j] = (uint8_t)j;
+        }
+        talus_sha256(msg, v[i].len, out);
+        snprintf(what, sizeof what, "%zu counting bytes", v[i].len);
+        check_digest(what, out, v[i].want);
+    }
+}
+
 int main(void) {
     test_known_answers();
+    test_padding_edges();
 
     if (failures) {
         printf("test_sha256: %d failure(s)\n", failures);
