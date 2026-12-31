@@ -169,3 +169,35 @@ Each of these MUST be rejected.
 | `1` repeated 49 times, then a line feed | `0x0a` is out of range |
 | the A.1 rolls, then a line feed | length is 51 |
 | 50 bytes of value `0x01` | `0x01` is out of range |
+
+## Appendix B. Finding a mistake
+
+If your result for A.2 is wrong, look for it here.
+
+| Your words | Likely cause |
+|---|---|
+| `desk fetch rare ... draw` | a line feed was hashed with the rolls |
+| `female earn initial ... start` | a terminating zero byte was hashed with the rolls |
+| `high enjoy trend ... palm` | the bytes `0x01` to `0x06` were hashed instead of ASCII digits |
+| `hurdle thrive profit ... finish` | the rolls were hashed in reverse order |
+| `lend faint bleak ... thrive` | the hexadecimal text of the digest was hashed again |
+| `old trick goddess ... engage` | the last 16 bytes of the digest were used, not the first 16 |
+| `unveil nice picture ... total` | the checksum was taken from the digest `D`, not from `SHA-256(E)` |
+| `unveil nice picture ... tonight` | the last 4 bits of the first checksum byte were used, not the first 4 |
+
+If A.2 is right and A.3 is wrong, the entropy probably lost its leading zeros when it was converted to an integer.
+
+## Appendix C. Security notes
+
+- **The roll string is as secret as the mnemonic.** Anyone who has it can repeat this derivation.
+- **All the entropy comes from the dice.** Fair dice give at most 129.2 bits for 50 rolls and 255.9 bits for 99. Biased dice give less, and hashing does not add any back.
+- **Order matters when you throw several dice at once.** Decide how to read them before throwing, such as left to right. Sorting the results by value throws away entropy.
+- **A matching result has limits.** It shows that the words came from the rolls. It does not show that the dice were fair or that no copy was kept.
+
+## Appendix D. Compatibility
+
+[SeedSigner](https://github.com/SeedSigner/seedsigner) and [Krux](https://github.com/selfcustody/krux) use the same derivation for 50 and 99 rolls of a six-sided die. A.2 comes from SeedSigner's test suite, and A.4 from its dice verification guide.
+
+## Appendix E. Versions
+
+Once version 1 is frozen, a change that alters any output, or alters which inputs are valid, requires a new version. Corrections that only clarify the text are listed in the table at the top.
