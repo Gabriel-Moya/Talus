@@ -105,10 +105,19 @@ static void test_one_million_a(void) {
                  "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0");
 }
 
+/* If NULL reached memcpy() the digest would still be right: only UBSan reports it. */
+static void test_null_with_zero_length(void) {
+    uint8_t out[SHA256_LEN];
+
+    talus_sha256(NULL, 0, out);
+    check_digest("NULL with length 0", out, EMPTY_DIGEST);
+}
+
 int main(void) {
     test_known_answers();
     test_padding_edges();
     test_one_million_a();
+    test_null_with_zero_length();
 
     if (failures) {
         printf("test_sha256: %d failure(s)\n", failures);
